@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lämpötilamuunnin</title>
+  <style>
+    body { margin: 20px; }
+    h1 { font-size: 2.0em; }
+    #controls { margin-top: 10px; }
+    #result { margin-top: 12px; padding: 8px; border-radius: 4px; }
+    .result-ok { color: #063; background: #e6ffea; border: 1px solid #b2f0c9; }
+    .result-err { color: #900; background: #ffe6e6; border: 1px solid #f0b2b2; }
+    label { display: block; margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Lämpötilamuunnin</h1>
+
+  <label for="conv">Valitse muunnos:</label>
+  <select id="conv">
+    <option value="CtoF">Celsius -> Fahrenheit</option>
+    <option value="FtoC">Fahrenheit -> Celsius</option>
+    <option value="CtoK">Celsius -> Kelvin</option>
+    <option value="KtoC">Kelvin -> Celsius</option>
+    <option value="FtoK">Fahrenheit -> Kelvin</option>
+    <option value="KtoF">Kelvin -> Fahrenheit</option>
+  </select>
+
+  <div id="controls">
+    <label for="temp">Syötä lämpötila:</label>
+    <input id="temp" type="text" />
+    <button id="btn">Muunna</button>
+  </div>
+
+  <div style="margin-top:8px;">
+    <label><input type="radio" name="dec" value="1" checked /> 1 desimaali</label>
+    <label><input type="radio" name="dec" value="2" /> 2 desimaalia</label>
+    <label><input type="radio" name="dec" value="3" /> 3 desimaalia</label>
+  </div>
+
+  <div id="result" role="status" aria-live="polite"></div>
+
+  <script>
+    function parseInputRaw(s) {
+      if (!s) return NaN;
+      s = s.trim().replace(',', '.');
+      return parseFloat(s);
+    }
+
+    function toCelsius(value, fromUnit) {
+      if (fromUnit === 'C') return value;
+      if (fromUnit === 'F') return (value - 32) * 5 / 9;
+      if (fromUnit === 'K') return value - 273.15;
+      return NaN;
+    }
+
+    function fromCelsius(c, toUnit) {
+      if (toUnit === 'C') return c;
+      if (toUnit === 'F') return c * 9 / 5 + 32;
+      if (toUnit === 'K') return c + 273.15;
+      return NaN;
+    }
+
+    function getDecimalCount() {
+      const radios = document.querySelectorAll('input[name="dec"]');
+      for (const r of radios) if (r.checked) return Number(r.value);
+      return 1;
+    }
+
+    function showResult(msg, isError) {
+      const el = document.getElementById('result');
+      el.textContent = msg;
+      el.className = isError ? 'result-err' : 'result-ok';
+    }
+
+    document.getElementById('btn').addEventListener('click', function() {
+      const conv = document.getElementById('conv').value;
+      const raw = document.getElementById('temp').value;
+
+      if (raw.trim() === '') {
+        showResult('Virhe: syötä lämpötila.', true);
+        return;
+      }
+
+      const val = parseInputRaw(raw);
+      if (isNaN(val)) {
+        showResult('Virhe: anna lukuarvo (esim. 12.5).', true);
+        return;
+      }
+
+      let fromUnit, toUnit;
+      if (conv === 'CtoF') { fromUnit='C'; toUnit='F'; }
+      else if (conv === 'FtoC') { fromUnit='F'; toUnit='C'; }
+      else if (conv === 'CtoK') { fromUnit='C'; toUnit='K'; }
+      else if (conv === 'KtoC') { fromUnit='K'; toUnit='C'; }
+      else if (conv === 'FtoK') { fromUnit='F'; toUnit='K'; }
+      else if (conv === 'KtoF') { fromUnit='K'; toUnit='F'; }
+
+      const cValue = toCelsius(val, fromUnit);
+      if (cValue < -273.15) {
+        showResult('Virhe: lämpötila pienempi kuin absoluuttinen nollapiste (-273,15 °C).', true);
+        return;
+      }
+
+      const converted = fromCelsius(cValue, toUnit);
+      const dec = getDecimalCount();
+      const out = Number(converted).toFixed(dec);
+
+      showResult(`${val} °${fromUnit} = ${out} °${toUnit}`, false);
+    });
+  </script>
+</body>
+</html>
